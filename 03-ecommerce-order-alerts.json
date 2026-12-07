@@ -1,0 +1,53 @@
+{
+  "name": "03 - WooCommerce & MedusaJS Order Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "store-order-created",
+        "options": {}
+      },
+      "id": "order-webhook",
+      "name": "Store Order Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "o1", "name": "order_id", "value": "={{ $json.body.id || $json.body.display_id || 'N/A' }}", "type": "string" },
+            { "id": "o2", "name": "customer", "value": "={{ $json.body.email || 'Guest' }}", "type": "string" },
+            { "id": "o3", "name": "total", "value": "={{ $json.body.total || 0 }}", "type": "number" }
+          ]
+        }
+      },
+      "id": "format-order",
+      "name": "Format Order Summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.example.com/services/YOUR_ALERT_WEBHOOK",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"text\": \"New Order #\" + $json.order_id + \" from \" + $json.customer + \" (Total: \" + $json.total + \")\" } }}"
+      },
+      "id": "notify-team",
+      "name": "Send Team Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Store Order Webhook": { "main": [[{ "node": "Format Order Summary", "type": "main", "index": 0 }]] },
+    "Format Order Summary": { "main": [[{ "node": "Send Team Alert", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
