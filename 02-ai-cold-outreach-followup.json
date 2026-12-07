@@ -1,0 +1,70 @@
+{
+  "name": "02 - Rate-Limited B2B Outreach Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "hours", "hoursInterval": 24 }] }
+      },
+      "id": "daily-trigger",
+      "name": "Daily Outreach Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "documentId": { "__rl": true, "value": "YOUR_OUTREACH_SHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Prospects", "mode": "name" }
+      },
+      "id": "read-prospects",
+      "name": "Read Pending Prospects",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [{ "value1": "={{ $json.status }}", "operation": "equals", "value2": "pending" }]
+        }
+      },
+      "id": "filter-pending",
+      "name": "Filter Pending Only",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "minutes"
+      },
+      "id": "rate-limit-wait",
+      "name": "Rate Limit Delay",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [880, 260]
+    },
+    {
+      "parameters": {
+        "fromEmail": "outreach@example.com",
+        "toEmail": "={{ $json.email }}",
+        "subject": "Quick idea for {{ $json.company }}",
+        "text": "Hi {{ $json.first_name }}, I noticed {{ $json.observation }} on {{ $json.website }}. Happy to share a 60-second walkthrough if helpful."
+      },
+      "id": "send-outreach",
+      "name": "Send Personalized Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1100, 260]
+    }
+  ],
+  "connections": {
+    "Daily Outreach Schedule": { "main": [[{ "node": "Read Pending Prospects", "type": "main", "index": 0 }]] },
+    "Read Pending Prospects": { "main": [[{ "node": "Filter Pending Only", "type": "main", "index": 0 }]] },
+    "Filter Pending Only": { "main": [[{ "node": "Rate Limit Delay", "type": "main", "index": 0 }], []] },
+    "Rate Limit Delay": { "main": [[{ "node": "Send Personalized Email", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
