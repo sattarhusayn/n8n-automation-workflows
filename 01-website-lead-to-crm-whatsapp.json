@@ -1,0 +1,78 @@
+{
+  "name": "01 - Website Lead to CRM & Instant Auto-Reply",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "website-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-lead",
+      "name": "Website Form Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "name", "value": "={{ $json.body.name || 'Visitor' }}", "type": "string" },
+            { "id": "a2", "name": "email", "value": "={{ $json.body.email || '' }}", "type": "string" },
+            { "id": "a3", "name": "service", "value": "={{ $json.body.service || 'General Inquiry' }}", "type": "string" },
+            { "id": "a4", "name": "received_at", "value": "={{ $now.toISO() }}", "type": "string" }
+          ]
+        }
+      },
+      "id": "normalize-lead",
+      "name": "Normalize Lead Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "value": "YOUR_GOOGLE_SHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Leads", "mode": "name" }
+      },
+      "id": "save-sheet",
+      "name": "Log Lead to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [700, 220]
+    },
+    {
+      "parameters": {
+        "fromEmail": "sales@example.com",
+        "toEmail": "={{ $('Normalize Lead Fields').item.json.email }}",
+        "subject": "We received your inquiry",
+        "text": "Hi {{ $('Normalize Lead Fields').item.json.name }}, thanks for reaching out regarding {{ $('Normalize Lead Fields').item.json.service }}. Our team will respond shortly."
+      },
+      "id": "send-autoreply",
+      "name": "Send Instant Auto-Reply",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [700, 400]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": true, \"message\": \"Lead captured\" } }}"
+      },
+      "id": "respond-ok",
+      "name": "Respond to Website",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [940, 300]
+    }
+  ],
+  "connections": {
+    "Website Form Webhook": { "main": [[{ "node": "Normalize Lead Fields", "type": "main", "index": 0 }]] },
+    "Normalize Lead Fields": { "main": [[{ "node": "Log Lead to Google Sheets", "type": "main", "index": 0 }, { "node": "Send Instant Auto-Reply", "type": "main", "index": 0 }]] },
+    "Log Lead to Google Sheets": { "main": [[{ "node": "Respond to Website", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
